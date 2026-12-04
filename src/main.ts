@@ -20,6 +20,16 @@ async function bootstrap() {
   app.useGlobalFilters(new PrismaExceptionFilter())
   app.useGlobalInterceptors(new LoggingInterceptor())
 
+  const config = new DocumentBuilder()
+    .setTitle('Clínica Salud Integral')
+    .setDescription('API de la clínica, migrada a NestJS')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build()
+
+  const document = SwaggerModule.createDocument(app, config)
+  SwaggerModule.setup('api/docs', app, document)
+
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Clínica Salud Integral')
     .setDescription('API de la clínica, migrada a NestJS')

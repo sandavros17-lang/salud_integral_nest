@@ -1,4 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { createRequire } from 'node:module'
 import { PrismaService } from '../prisma/prisma.service.js'
 
@@ -8,7 +9,10 @@ const jwt = require('jsonwebtoken') as typeof import('jsonwebtoken')
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
   async register(email: string, password: string, role: string) {
     const hashedPassword = await bcrypt.hash(password, 10)
@@ -28,17 +32,16 @@ export class AuthService {
   }
 
   async login(email: string, password: string) {
-    const user = await this.prisma.usuarios.findUnique({
-      where: { email },
-    })
+    const user = await this.prisma.usuarios.findUnique({ where: { email } })
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
       throw new UnauthorizedException('Credenciales inválidas')
     }
 
+    const secret = this.configService.get<string>('JWT_SECRET') as string
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET as string,
+      secret,
       { expiresIn: '8h' },
     )
 

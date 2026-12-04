@@ -4,6 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -11,6 +12,8 @@ const jwt = require('jsonwebtoken') as typeof import('jsonwebtoken')
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  constructor(private readonly configService: ConfigService) {}
+
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest()
     const header = request.headers.authorization
@@ -21,7 +24,8 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const token = header.split(' ')[1]
-      request.user = jwt.verify(token, process.env.JWT_SECRET as string)
+      const secret = this.configService.get<string>('JWT_SECRET') as string
+      request.user = jwt.verify(token, secret)
       return true
     } catch {
       throw new UnauthorizedException('Token inválido o expirado')
